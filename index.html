@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Frenchie Dreams — Mini Crossword</title>
+  <style>
+    :root{
+      --bg:#fff8fb;
+      --ink:#222;
+      --accent:#ff6ea9;
+      --accent-2:#34c3ff;
+      --grid:#d2d2d2;
+      --ok:#2ecc71;
+      --bad:#ff5555;
+      --block:#1f1f1f;
+    }
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif}
+    header{
+      display:flex;align-items:center;gap:.75rem;padding:1rem 1.25rem;border-bottom:2px solid #ffe0ef;background:#fff;
+      position:sticky;top:0;z-index:1;
+    }
+    header .logo{
+      font-size:1.75rem;line-height:1;display:grid;place-items:center;
+      width:2.35rem;height:2.35rem;border-radius:.7rem;background:linear-gradient(120deg,var(--accent),var(--accent-2));
+      color:#fff;
+    }
+    header h1{font-size:1.1rem;margin:.1rem 0 0 0}
+    header p{margin:0;color:#555;font-size:.9rem}
+    main{display:grid;gap:1.25rem;grid-template-columns: minmax(260px, 420px) 1fr;align-items:start;padding:1.25rem;max-width:1100px;margin:0 auto}
+    @media (max-width: 900px){
+      main{grid-template-columns:1fr}
+    }
+    /* Grid */
+    .board{
+      background:#fff;border-radius:12px;padding:12px;border:2px solid #ffe0ef;box-shadow:0 6px 20px rgba(0,0,0,.06)
+    }
+    .grid{
+      --size:42px;
+      display:grid;
+      grid-template-columns: repeat(9, var(--size));
+      grid-auto-rows: var(--size);
+      gap:2px;
+      background:var(--grid);
+      border:2px solid var(--grid);
+      border-radius:8px;
+      overflow:hidden;
+    }
+    .cell{
+      position:relative;background:#fff;display:grid;place-items:center;
+    }
+    .cell.block{background:var(--block)}
+    .cell input{
+      width:100%;height:100%;border:0;outline:0;background:transparent;text-align:center;
+      font-size:20px;text-transform:uppercase;color:var(--ink);
+    }
+    .num{position:absolute;top:2px;left:4px;font-size:10px;color:#666;user-select:none}
+    .cell.active{box-shadow: inset 0 0 0 3px rgba(255,110,169,.35), inset 0 0 0 999px rgba(255,110,169,.08)}
+    .cell.correct input{color:var(--ok)}
+    .cell.wrong input{color:var(--bad)}
+    /* Sidebar */
+    .panel{display:grid;gap:14px}
+    .card{
+      background:#fff;border-radius:12px;padding:14px 16px;border:2px solid #ffe0ef;box-shadow:0 6px 20px rgba(0,0,0,.06)
+    }
+    .card h2{margin:.2rem 0 .6rem 0;font-size:1rem}
+    .clues{display:grid;gap:10px}
+    .clues h3{margin:.4rem 0;font-size:.95rem;color:#333}
+    .clue{display:flex;gap:8px;align-items:flex-start;padding:8px;border-radius:8px;cursor:pointer}
+    .clue:hover{background:#fff5fa}
+    .clue .tag{font-weight:700;color:#fff;background:linear-gradient(120deg,var(--accent),var(--accent-2));
+      border-radius:6px;padding:3px 8px;font-size:.8rem;min-width:2.2rem;text-align:center}
+    .clue .text{font-size:.95rem}
+    .buttons{display:flex;flex-wrap:wrap;gap:8px}
+    button{
+      border:0;cursor:pointer;border-radius:10px;padding:10px 14px;font-weight:600;background:var(--accent);color:#fff;
+      box-shadow:0 6px 14px rgba(255,110,169,.35);
+    }
+    button.secondary{background:#ddd;color:#222;box-shadow:none}
+    button.ghost{background:#fff;color:#222;border:2px solid #eee}
+    .toast{margin:0 0 6px 0;padding:10px 12px;border-radius:10px;background:#f0fff5;border:1px solid #d9f5e3;color:#1e7e34;display:none}
+    .toast.bad{background:#fff4f4;border-color:#ffd3d3;color:#a11}
+    .footer-note{margin-top:6px;color:#666;font-size:.9rem}
+    a{color:var(--accent)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">🐾</div>
+    <div>
+      <h1>Frenchie Dreams — Mini Crossword</h1>
+      <p>Tap a clue. Type the letters. Hit “Check” to see how you did!</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="board">
+      <div id="toast" class="toast"></div>
+      <div id="grid" class="grid" aria-label="Crossword grid"></div>
+      <div class="buttons" style="margin-top:12px">
+        <button id="checkBtn">Check Answers</button>
+        <button id="revealOneBtn" class="ghost">Reveal One</button>
+        <button id="resetBtn" class="secondary">Reset</button>
+      </div>
+      <p class="footer-note">Theme: Frenchie Dreams 🐶✨</p>
+    </section>
+
+    <section class="panel">
+      <div class="card">
+        <h2>How to play (super simple)</h2>
+        <ol>
+          <li>Tap a clue below.</li>
+          <li>Little squares light up. Type one letter in each.</li>
+          <li>Press <b>Check Answers</b> anytime.</li>
+          <li>If stuck, press <b>Reveal One</b> for a helpful letter.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h2>Clues</h2>
+        <div class="clues">
+          <h3>Across</h3>
+          <div id="across" class="across-list"></div>
+          <h3>Down</h3>
+          <div id="down" class="down-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // --- Puzzle definition ---
+    // Grid size
+    const ROWS = 9, COLS = 9;
+
+    // Words (number, row, col, dir, answer, clue)
+    const WORDS = [
+      // Across
+      {num:1, r:0, c:0, dir:'A', answer:'FRENCHIE', clue:'The breed we love ❤️'},
+      {num:2, r:2, c:2, dir:'A', answer:'CHEWIE',   clue:'Nickname for a toy-loving pup'},
+      {num:3, r:4, c:2, dir:'A', answer:'PEPPA',    clue:'Frenchie mom in our story'},
+      {num:4, r:6, c:2, dir:'A', answer:'CHANEL',   clue:'A fancy-named Frenchie pup'},
+
+      // Down
+      {num:1, r:0, c:0, dir:'D', answer:'FLUFFY',   clue:'Coat gene some Frenchies carry'},
+      {num:2, r:0, c:1, dir:'D', answer:'RUGER',    clue:'Frenchie dad in our story'},
+      {num:3, r:0, c:7, dir:'D', answer:'EYES',     clue:'Big round ___ (cute!)'},
+      {num:4, r:0, c:8, dir:'D', answer:'EARS',     clue:'Bat-like Frenchie ___'},
+    ];
+
+    // Build a map of cells -> which word segments live there
+    const cellMap = Array.from({length: ROWS}, () => Array.from({length: COLS}, () => null));
+    const lettersNeeded = new Set(); // track which cells are real letters
+    for (const w of WORDS){
+      for (let i=0; i<w.answer.length; i++){
+        const rr = w.r + (w.dir==='D' ? i : 0);
+        const cc = w.c + (w.dir==='A' ? i : 0);
+        if (!cellMap[rr][cc]) cellMap[rr][cc] = [];
+        cellMap[rr][cc].push({num:w.num, dir:w.dir, index:i, letter:w.answer[i]});
+        lettersNeeded.add(rr+','+cc);
+      }
+    }
+
+    // Identify start numbers to show in the grid
+    const startNumbers = new Map(); // "r,c" -> visible number (string)
+    for (const w of WORDS){
+      startNumbers.set(w.r+','+w.c, (w.dir==='A'?'A':'D')+w.num);
+    }
+
+    // Render grid
+    const gridEl = document.getElementById('grid');
+    const inputs = []; // parallel matrix of inputs (or null)
+    for (let r=0; r<ROWS; r++){
+      inputs[r] = [];
+      for (let c=0; c<COLS; c++){
+        const isLetter = lettersNeeded.has(r+','+c);
+        const cell = document.createElement('div');
+        cell.className = 'cell'+(isLetter?'':' block');
+        if (isLetter){
+          const input = document.createElement('input');
+          input.setAttribute('maxlength','1');
+          input.setAttribute('aria-label', `Row ${r+1} Col ${c+1}`);
+          input.dataset.rc = r+','+c;
+          input.addEventListener('input', (e)=>{
+            e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g,'');
+            goNext(e.target);
+          });
+          input.addEventListener('focus', ()=> highlightCell(r,c, true));
+          input.addEventListener('blur',  ()=> highlightCell(r,c, false));
+          cell.appendChild(input);
+          inputs[r][c] = input;
+        }else{
+          inputs[r][c] = null;
+        }
+        const numTag = startNumbers.get(r+','+c);
+        if (numTag){
+          const n = document.createElement('div');
+          n.className = 'num';
+          n.textContent = numTag;
+          cell.appendChild(n);
+        }
+        gridEl.appendChild(cell);
+      }
+    }
+
+    function goNext(input){
+      // Move to the next input in the active word (if any highlight)
+      const active = document.querySelectorAll('.cell.active input');
+      if (!active.length) return;
+      for (let i=0; i<active.length; i++){
+        if (active[i] === input){
+          const nxt = active[i+1];
+          if (nxt){ nxt.focus(); }
+          return;
+        }
+      }
+    }
+
+    function clearHighlights(){
+      document.querySelectorAll('.cell').forEach(c => c.classList.remove('active'));
+    }
+    function highlightCell(r,c, on){
+      if (!on) return;
+      clearHighlights();
+      // find all words touching this cell
+      const touches = cellMap[r][c] || [];
+      if (!touches.length) return;
+      // prefer Across if available
+      const across = touches.find(t=>t.dir==='A');
+      const chosen = across || touches[0];
+      const w = WORDS.find(x=> x.num===chosen.num && x.dir===chosen.dir);
+      // highlight all cells in that word
+      for (let i=0;i<w.answer.length;i++){
+        const rr = w.r + (w.dir==='D' ? i : 0);
+        const cc = w.c + (w.dir==='A' ? i : 0);
+        const cell = inputs[rr][cc]?.parentElement;
+        cell && cell.classList.add('active');
+      }
+    }
+
+    // Build clues UI
+    function addClueList(containerId, dirLabel){
+      const container = document.getElementById(containerId);
+      WORDS.filter(w=>w.dir===dirLabel).forEach(w=>{
+        const el = document.createElement('div');
+        el.className = 'clue';
+        el.innerHTML = `<div class="tag">${w.num}</div><div class="text">${w.clue}</div>`;
+        el.addEventListener('click', ()=>{
+          // focus the first cell of that word
+          clearHighlights();
+          for (let i=0;i<w.answer.length;i++){
+            const rr = w.r + (w.dir==='D' ? i : 0);
+            const cc = w.c + (w.dir==='A' ? i : 0);
+            const cell = inputs[rr][cc]?.parentElement;
+            cell && cell.classList.add('active');
+          }
+          inputs[w.r][w.c]?.focus();
+        });
+        container.appendChild(el);
+      });
+    }
+    addClueList('across','A');
+    addClueList('down','D');
+
+    // Buttons
+    const toast = document.getElementById('toast');
+    function showToast(msg, good=true){
+      toast.textContent = msg;
+      toast.className = 'toast'+(good?'':' bad');
+      toast.style.display = 'block';
+      setTimeout(()=>toast.style.display='none', 1800);
+    }
+
+    document.getElementById('checkBtn').addEventListener('click', ()=>{
+      let allCorrect = true;
+      // clear previous marks
+      document.querySelectorAll('.cell').forEach(c=> c.classList.remove('correct','wrong'));
+      for (const w of WORDS){
+        for (let i=0;i<w.answer.length;i++){
+          const rr = w.r + (w.dir==='D' ? i : 0);
+          const cc = w.c + (w.dir==='A' ? i : 0);
+          const inp = inputs[rr][cc];
+          const right = w.answer[i].toUpperCase();
+          const val = (inp.value || '').toUpperCase();
+          const cell = inp.parentElement;
+          if (!val){ allCorrect = false; continue; }
+          if (val === right){
+            cell.classList.add('correct');
+          }else{
+            cell.classList.add('wrong');
+            allCorrect = false;
+          }
+        }
+      }
+      if (allCorrect){
+        showToast('Yay! Puzzle solved! 🥳', true);
+      }else{
+        showToast('Checked! Green = right, red = try again.', false);
+      }
+    });
+
+    document.getElementById('revealOneBtn').addEventListener('click', ()=>{
+      // find the first empty/incorrect square and fill it
+      for (const w of WORDS){
+        for (let i=0;i<w.answer.length;i++){
+          const rr = w.r + (w.dir==='D' ? i : 0);
+          const cc = w.c + (w.dir==='A' ? i : 0);
+          const inp = inputs[rr][cc];
+          const right = w.answer[i].toUpperCase();
+          const val = (inp.value || '').toUpperCase();
+          if (val !== right){
+            inp.value = right;
+            inp.parentElement.classList.remove('wrong');
+            inp.parentElement.classList.add('correct');
+            inp.focus();
+            showToast('Revealed one letter ✨', true);
+            return;
+          }
+        }
+      }
+      showToast('All set already! 🎉', true);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', ()=>{
+      document.querySelectorAll('.cell').forEach(c=> c.classList.remove('correct','wrong','active'));
+      for (let r=0;r<ROWS;r++){
+        for (let c=0;c<COLS;c++){
+          inputs[r][c]?.value && (inputs[r][c].value='');
+        }
+      }
+      showToast('Cleared! Fresh start 🧼', true);
+    });
+  </script>
+</body>
+</html>
